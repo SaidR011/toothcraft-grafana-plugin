@@ -74,7 +74,9 @@ export async function getClaudeAdvice({ url, steps, signal }: ClaudeRequest): Pr
       if (signal?.aborted) {
         throw err;
       }
-      throw new AiOfflineError(`Could not reach the Claude advice service at ${host}. Check your internet connection or the "Advice URL" option.`);
+      throw new AiOfflineError(
+        `Could not reach the Claude advice service at ${host}. Check your internet connection or the "Advice URL" option.`
+      );
     }
 
     let body: any = null;

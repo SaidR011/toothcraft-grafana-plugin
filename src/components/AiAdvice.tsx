@@ -1,100 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { Button, Icon, Spinner, Tooltip, useStyles2 } from '@grafana/ui';
-import { StepStat } from '../analysis';
-import { Advice, AiOfflineError, AiProvider, DEFAULT_ADVICE_URL, hostOf, providerName } from '../ai';
-import { getClaudeAdvice } from '../claudeAdvice';
-import { getAdvice, normalizeBaseUrl } from '../lmstudio';
+import { AiProvider, DEFAULT_ADVICE_URL, hostOf, providerName } from '../ai';
+import { normalizeBaseUrl } from '../lmstudio';
+import { AiState } from './useAiAdvice';
 
-export type AiStatus = 'loading' | 'ready' | 'offline' | 'error';
-
-export interface AiState {
-  status: AiStatus;
-  advice?: Advice;
-  error?: string;
-  retry: () => void;
-}
-
-type AiResult = Omit<AiState, 'retry'>;
-
-/** Everything needed to ask one AI about one tooth. */
-export interface AiRequest {
-  provider: AiProvider;
-  /** The numbers as text (for LM Studio, and to recognise the same question again). */
-  summary: string;
-  /** The same numbers as data (for the Claude endpoint). */
-  steps: StepStat[];
-  adviceUrl: string;
-  lmStudioUrl: string;
-  lmStudioModel: string;
-}
-
-// Answers are kept while the page is open, so a dashboard refresh with the
-// same numbers doesn't ask the AI again.
-const cache = new Map<string, Advice>();
-
-function keyOf(r: AiRequest): string {
-  return r.provider === 'claude'
-    ? `claude|${r.adviceUrl}|${r.summary}`
-    : `lmstudio|${normalizeBaseUrl(r.lmStudioUrl)}|${r.lmStudioModel}|${r.summary}`;
-}
-
-function ask(r: AiRequest, signal: AbortSignal): Promise<Advice> {
-  return r.provider === 'claude'
-    ? getClaudeAdvice({ url: r.adviceUrl, steps: r.steps, signal })
-    : getAdvice({ baseUrl: r.lmStudioUrl, model: r.lmStudioModel, summary: r.summary, signal });
-}
-
-/** Asks the chosen AI for advice whenever the numbers change (only while `enabled`). Pass a memoized `request`. */
-export function useAiAdvice(enabled: boolean, request: AiRequest): AiState {
-  // Finished answers (or failures), stored by the question they belong to.
-  const [results, setResults] = useState<Record<string, AiResult>>({});
-  const cacheKey = keyOf(request);
-  const cached = cache.get(cacheKey);
-  const result: AiResult = cached ? { status: 'ready', advice: cached } : (results[cacheKey] ?? { status: 'loading' });
-  const needsRequest = enabled && Boolean(request.summary) && !cached && !results[cacheKey];
-
-  useEffect(() => {
-    if (!needsRequest) {
-      return;
-    }
-    const controller = new AbortController();
-    const finish = (r: AiResult) => setResults((prev) => ({ ...prev, [cacheKey]: r }));
-    // Wait a moment so changing options quickly doesn't send many requests.
-    const timer = setTimeout(() => {
-      ask(request, controller.signal)
-        .then((advice) => {
-          cache.set(cacheKey, advice);
-          finish({ status: 'ready', advice });
-        })
-        .catch((err: unknown) => {
-          if (controller.signal.aborted) {
-            return;
-          }
-          const message = err instanceof Error ? err.message : String(err);
-          finish({ status: err instanceof AiOfflineError ? 'offline' : 'error', error: message });
-        });
-    }, 800);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [needsRequest, cacheKey, request]);
-
-  return {
-    ...result,
-    // Forget the old answer; the effect above then asks again.
-    retry: () => {
-      cache.delete(cacheKey);
-      setResults(({ [cacheKey]: _old, ...rest }) => rest);
-    },
-  };
-}
+export { useAiAdvice } from './useAiAdvice';
+export type { AiRequest, AiState, AiStatus } from './useAiAdvice';
 
 /** Splits the answer into bullet points (or paragraphs) for display. */
 function toItems(text: string): string[] {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
   const bullets = lines.filter((l) => /^(-|\d+[.)])\s+/.test(l));
   if (bullets.length >= 2) {
     return bullets.map((l) => l.replace(/^(-|\d+[.)])\s+/, ''));
@@ -162,6 +82,14 @@ export function AiAdviceView({ ai, provider, adviceUrl, lmStudioUrl, fill }: Pro
             <div className={styles.muted}>Everything else in this panel still works.</div>
           </div>
         )}
+        {ai.status === 'ready' && ai.advice && ai.outdated && (
+          <div className={styles.outdated} data-testid="ai-outdated">
+            <Icon name="info-circle" size="sm" /> The numbers have changed since this advice.{' '}
+            <Button size="sm" variant="secondary" fill="text" onClick={ai.retry}>
+              Update advice
+            </Button>
+          </div>
+        )}
         {ai.status === 'ready' && ai.advice && (
           <ul className={styles.list}>
             {toItems(ai.advice.text).map((item, i) => (
@@ -188,6 +116,15 @@ export function AiAdviceView({ ai, provider, adviceUrl, lmStudioUrl, fill }: Pro
 }
 
 const getStyles = (theme: GrafanaTheme2) => ({
+  outdated: css`
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: ${theme.spacing(0.5)};
+    color: ${theme.colors.text.secondary};
+    font-size: ${theme.typography.bodySmall.fontSize};
+    margin-bottom: ${theme.spacing(0.5)};
+  `,
   box: css`
     display: flex;
     flex-direction: column;

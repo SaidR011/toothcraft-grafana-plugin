@@ -84,7 +84,8 @@ export const plugin = new PanelPlugin<StuckOptions>(StuckPanel).setPanelOptions(
     .addTextInput({
       path: 'lmStudioModel',
       name: 'Model',
-      description: 'Model id from LM Studio, e.g. google/gemma-4-26b-a4b-qat. Leave empty to use the first loaded model.',
+      description:
+        'Model id from LM Studio, e.g. google/gemma-4-26b-a4b-qat. Leave empty to use the first loaded model.',
       defaultValue: '',
       settings: { placeholder: 'First loaded model' },
       category: AI,

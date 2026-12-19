@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { css, cx } from '@emotion/css';
-import { colorManipulator, GrafanaTheme2, PanelProps } from '@grafana/data';
+import { colorManipulator, GrafanaTheme2, LoadingState, PanelProps } from '@grafana/data';
 import { Button, Combobox, Icon, IconButton, Modal, Tooltip, useStyles2, useTheme2 } from '@grafana/ui';
 import { StuckOptions } from 'types';
 import {
@@ -18,6 +18,7 @@ import {
 } from '../analysis';
 import { StepDetails } from './StepDetails';
 import { AiAdviceView, AiRequest, useAiAdvice } from './AiAdvice';
+import { LiveBadge } from './LiveBadge';
 import { AiProvider, DEFAULT_ADVICE_URL } from '../ai';
 
 interface Props extends PanelProps<StuckOptions> {}
@@ -56,19 +57,25 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
   const aiRequest = useMemo<AiRequest>(
     () => ({
       provider,
+      tooth: analysis.tooth,
       summary,
       steps: analysis.steps,
       adviceUrl,
       lmStudioUrl: options.lmStudioUrl,
       lmStudioModel: options.lmStudioModel ?? '',
     }),
-    [provider, summary, analysis.steps, adviceUrl, options.lmStudioUrl, options.lmStudioModel]
+    [provider, analysis.tooth, summary, analysis.steps, adviceUrl, options.lmStudioUrl, options.lmStudioModel]
   );
 
   const highlight = theme.visualization.getColorByName(options.highlightColor || 'orange');
   const layout = layoutFor(width, height, options.showAi);
   // Ask only while the advice is on screen (in small panels: once the AI button is clicked).
   const ai = useAiAdvice(options.showAi && (layout.aiSide || layout.aiBelow || aiModalOpen), aiRequest);
+
+  // Small "Live" badge: green when new events update this panel by themselves.
+  const live = (
+    <LiveBadge streaming={data.state === LoadingState.Streaming} dataVersion={data.series} compact={width < 360} />
+  );
 
   const credit = (
     <div className={styles.credit} data-testid="toothcraft-credit">
@@ -120,6 +127,7 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
           {!layout.compact && ` of ${analysis.steps.length}`}
         </span>
         <span className={styles.spacer} />
+        {live}
         {layout.aiButton && (
           <Button size="sm" variant="secondary" icon="ai" onClick={() => setAiModalOpen(true)}>
             {layout.compact ? 'AI' : 'AI advice'}

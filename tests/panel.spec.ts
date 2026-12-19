@@ -33,6 +33,9 @@ test('highlights problem steps and explains the rule', async ({
   await gotoPanelEditPage({ dashboard, id: '1' });
   // In the sample data, "narrow-palatal" (many quit) and "fossa" (slow) are problems.
   await expect(page.getByTestId('problem-count')).toContainText('2 problem steps');
+  // sample CSV data does not update by itself, so the badge says so
+  await expect(page.getByTestId('live-badge')).toHaveAttribute('data-state', 'not-live-data');
+  await expect(page.getByTestId('live-badge')).toContainText('Not live');
   await expect(page.getByRole('listitem', { name: /narrow-palatal, problem step/ })).toBeVisible();
   await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
 

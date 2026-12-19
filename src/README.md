@@ -5,4 +5,5 @@ much longer on than average, with advice from Claude (through the Toothcraft web
 
 Developed by Said Rustamov.
 
-Use it with the Toothcraft data source and its **Step funnel** query.
+Use it with the Toothcraft data source and its **Step funnel** query. With the data source's live
+updates, the panel updates by itself and shows a small **Live** badge.

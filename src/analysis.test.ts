@@ -1,13 +1,5 @@
 import { createDataFrame, FieldType } from '@grafana/data';
-import {
-  analyseTooth,
-  buildAiSummary,
-  explainRule,
-  listTeeth,
-  readSteps,
-  sameTooth,
-  StepStat,
-} from './analysis';
+import { analyseTooth, buildAiSummary, explainRule, listTeeth, readSteps, sameTooth, StepStat } from './analysis';
 
 /** Makes a step with sensible defaults; quitRate and finishRate follow from the counts. */
 function step(n: number, quit: number, minutes: number | null, started = 20, tooth = 'Tooth A'): StepStat {

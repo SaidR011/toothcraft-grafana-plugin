@@ -72,7 +72,9 @@ function key(name: string): string {
 
 function findField(frame: DataFrame, ...names: string[]): Field | undefined {
   const wanted = names.map(key);
-  return frame.fields.find((f) => wanted.includes(key(f.config?.displayName ?? f.name)) || wanted.includes(key(f.name)));
+  return frame.fields.find(
+    (f) => wanted.includes(key(f.config?.displayName ?? f.name)) || wanted.includes(key(f.name))
+  );
 }
 
 function numberAt(field: Field | undefined, i: number): number | null {
@@ -142,7 +144,11 @@ export function readSteps(frames: DataFrame[]): StepStat[] {
 
 /** "maxillary-central-incisor" and "Maxillary central incisor" are the same tooth. */
 export function sameTooth(a: string, b: string): boolean {
-  const norm = (s: string) => s.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[-_\s]+/g, ' ')
+      .trim();
   return norm(a) === norm(b);
 }
 
@@ -235,7 +241,9 @@ export function explainRule(threshold: number): string {
 /** A short, numbers-only summary of one tooth that is sent to the local AI model. */
 export function buildAiSummary(a: ToothAnalysis): string {
   const lines = a.steps.map((s) => {
-    const flag = s.isProblem ? ` PROBLEM (${[s.quitProblem && 'high quit', s.timeProblem && 'slow'].filter(Boolean).join(', ')})` : '';
+    const flag = s.isProblem
+      ? ` PROBLEM (${[s.quitProblem && 'high quit', s.timeProblem && 'slow'].filter(Boolean).join(', ')})`
+      : '';
     return `${s.step}. ${s.name}: ${s.started} started, finish ${formatPercent(s.finishRate)}, quit ${formatPercent(
       s.quitRate
     )}, ${formatMinutes(s.avgMinutes)}${flag}`;

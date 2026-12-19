@@ -20,7 +20,9 @@ describe('normalizeBaseUrl', () => {
 
 describe('cleanAiText', () => {
   it('removes thinking blocks and markdown decoration', () => {
-    expect(cleanAiText('<think>hmm</think>\n## Advice\n* **Step 10**: add a video')).toBe('Advice\n- Step 10: add a video');
+    expect(cleanAiText('<think>hmm</think>\n## Advice\n* **Step 10**: add a video')).toBe(
+      'Advice\n- Step 10: add a video'
+    );
   });
 });
 

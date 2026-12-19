@@ -68,6 +68,20 @@ you are done.
 
 This template is a starting point for building a panel plugin for Grafana.
 
+## Live badge
+
+The small badge at the top right says whether the panel updates by itself:
+
+- **Live** (green): new events reach this panel a few seconds after a student opens or
+  finishes a step. The dot pulses each time new numbers arrive.
+- **Not live** (grey): hover over it to see why, for example the live bridge isn't running
+  or has no database address, or the data comes from another data source.
+
+Live updates come from the Toothcraft data source and its live bridge (see the data source's
+README, "Live updates"). When the numbers change, the AI advice is **not** asked again by
+itself (that would use up the advice service's hourly limit). It stays on screen with the note
+"The numbers have changed since this advice" and an **Update advice** button.
+
 ## What are Grafana panel plugins?
 
 Panel plugins allow you to add new types of visualizations to your dashboard, such as maps, clocks, pie charts, lists, and more.

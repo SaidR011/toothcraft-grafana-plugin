@@ -33,12 +33,7 @@ export function StepDetails({ analysis, index, onChange, onClose }: Props) {
   ];
 
   return (
-    <Modal
-      isOpen
-      title={`Step ${step.step}: ${step.name}`}
-      onDismiss={onClose}
-      className={styles.modal}
-    >
+    <Modal isOpen title={`Step ${step.step}: ${step.name}`} onDismiss={onClose} className={styles.modal}>
       <div className={styles.tooth}>{analysis.tooth}</div>
 
       {step.isProblem ? (
