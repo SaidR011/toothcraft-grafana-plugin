@@ -52,16 +52,30 @@ test('clicking a step opens its details', async ({ gotoPanelEditPage, readProvis
   await expect(dialog).toContainText('Problem step');
 });
 
-/** Opens panel 1 and shows its AI section (in small panels it sits behind an "AI" button). */
-async function openAiAdvice(page: Page, gotoPanelEditPage: any, readProvisionedDashboard: any) {
+/**
+ * Opens panel 1 and waits until its AI section shows `text` (in small panels the section sits behind
+ * an "AI advice" button). The panel picks its layout from its size, and Grafana's edit page can draw
+ * the panel again while it settles (which closes the AI pop-up), so this keeps opening it until the
+ * text is there.
+ */
+async function expectAiAdvice(
+  page: Page,
+  gotoPanelEditPage: any,
+  readProvisionedDashboard: any,
+  testId: string,
+  text: string
+) {
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
   await gotoPanelEditPage({ dashboard, id: '1' });
   // Wait for the panel to draw its steps before looking for the AI section.
   await expect(page.getByRole('listitem').first()).toBeVisible();
   const aiButton = page.getByRole('button', { name: /^AI( advice)?$/ });
-  if ((await aiButton.count()) > 0) {
-    await aiButton.click();
-  }
+  await expect(async () => {
+    if ((await page.getByTestId('ai-advice').count()) === 0 && (await aiButton.isVisible())) {
+      await aiButton.click();
+    }
+    await expect(page.getByTestId(testId).first()).toContainText(text, { timeout: 2000 });
+  }).toPass({ timeout: 20000 });
 }
 
 test("shows Claude's advice and says which AI answered", async ({
@@ -80,9 +94,7 @@ test("shows Claude's advice and says which AI answered", async ({
       },
     });
   });
-  await openAiAdvice(page, gotoPanelEditPage, readProvisionedDashboard);
-  const ai = page.getByTestId('ai-advice').first();
-  await expect(ai).toContainText('Split step 5 into two.', { timeout: 15000 });
+  await expectAiAdvice(page, gotoPanelEditPage, readProvisionedDashboard, 'ai-advice', 'Split step 5 into two.');
   await expect(page.getByTestId('ai-source').first()).toContainText('Answered by Claude (claude-haiku-5-5)');
   // Only numbers and ids are sent.
   expect(sent.steps[0]).toMatchObject({ tooth: 'maxillary-central-incisor', step: 1, step_id: 'prepare' });
@@ -94,10 +106,13 @@ test('shows a clear error when the advice service cannot be reached', async ({
   page,
 }) => {
   await page.route(ADVICE, (route) => route.abort());
-  await openAiAdvice(page, gotoPanelEditPage, readProvisionedDashboard);
-  await expect(page.getByTestId('ai-offline').first()).toContainText('Could not reach the Claude advice service', {
-    timeout: 15000,
-  });
+  await expectAiAdvice(
+    page,
+    gotoPanelEditPage,
+    readProvisionedDashboard,
+    'ai-offline',
+    'Could not reach the Claude advice service'
+  );
   // The rest of the panel keeps working.
   await expect(page.getByTestId('problem-count')).toContainText('2 problem steps');
   await expect(page.getByTestId('toothcraft-credit').first()).toBeVisible();
@@ -139,4 +154,39 @@ test('the credit stays whole at the bottom of the panel at any size', async ({
       }
     }).toPass();
   }
+});
+
+test('"Export report" downloads a PDF with the steps, the advice and the credit', async ({
+  gotoPanelEditPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  await page.route(ADVICE, (route) =>
+    route.fulfill({
+      json: { advice: '- Split step 5 into two.\n- Add a picture to step 7.', model: 'claude-haiku-5-5' },
+    })
+  );
+  await expectAiAdvice(page, gotoPanelEditPage, readProvisionedDashboard, 'ai-advice', 'Split step 5 into two.');
+  // In a small panel the advice is in a pop-up: close it (the panel keeps the advice for the report).
+  if (await page.getByRole('dialog').isVisible()) {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+  }
+
+  const download = page.waitForEvent('download');
+  await page.getByTestId('export-report').click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^toothcraft-report-maxillary-central-incisor-\d{4}-\d{2}-\d{2}\.pdf$/);
+
+  // the PDF is not compressed, so its text can be read from the file
+  const chunks: Buffer[] = [];
+  for await (const chunk of (await file.createReadStream())!) {
+    chunks.push(chunk as Buffer);
+  }
+  const pdf = Buffer.concat(chunks).toString('latin1');
+  expect(pdf.startsWith('%PDF-')).toBe(true);
+  expect(pdf).toContain('Where students get stuck: Maxillary central incisor');
+  expect(pdf).toContain('Step 5: narrow-palatal');
+  expect(pdf).toContain('Split step 5 into two.');
+  expect(pdf).toContain('Developed by Said Rustamov');
 });

@@ -68,6 +68,23 @@ you are done.
 
 This template is a starting point for building a panel plugin for Grafana.
 
+## Export report
+
+The **Export report** button at the top right of the panel downloads a PDF
+(`toothcraft-report-<tooth>-<date>.pdf`) for the tooth that is shown, with:
+
+- the time range and the problem rule,
+- the step table (problem steps in orange, with *Quits* / *Slow*),
+- each problem step and why it is one,
+- the AI advice that is on screen and which AI wrote it (or why there is none: AI turned off,
+  not asked yet, still loading, or not available),
+- "Developed by Said Rustamov" and the page number in the footer of every page.
+
+The PDF is made in your browser with [jsPDF](https://github.com/parallax/jsPDF); nothing is sent
+anywhere. jsPDF is loaded only when you click the button, so the panel stays fast. The code is in
+`src/report.ts` and is tested in `src/report.test.ts` and `tests/panel.spec.ts`. In small panels,
+open **AI advice** once before exporting, so the report can include the advice.
+
 ## Live badge
 
 The small badge at the top right says whether the panel updates by itself:

@@ -21,6 +21,7 @@ import { AiAdviceView, AiRequest, useAiAdvice } from './AiAdvice';
 import { LiveBadge } from './LiveBadge';
 import { Credit } from './Credit';
 import { AiProvider, DEFAULT_ADVICE_URL } from '../ai';
+import { ExportButton } from './ExportButton';
 
 interface Props extends PanelProps<StuckOptions> {}
 
@@ -32,7 +33,7 @@ function layoutFor(width: number, height: number, showAi: boolean) {
   return { compact, aiSide, aiBelow, aiButton: showAi && !aiSide && !aiBelow };
 }
 
-export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) => {
+export const StuckPanel: React.FC<Props> = ({ options, data, width, height, timeRange }) => {
   const theme = useTheme2();
   const styles = useStyles2(getStyles);
   const [pickedTooth, setPickedTooth] = useState('');
@@ -126,6 +127,14 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
           </span>
           <span className={styles.spacer} />
           {live}
+          <ExportButton
+            analysis={analysis}
+            ai={ai}
+            showAi={options.showAi}
+            aiOnScreen={layout.aiSide || layout.aiBelow || aiModalOpen}
+            timeRange={timeRange}
+            compact={layout.compact}
+          />
           {layout.aiButton && (
             <Button size="sm" variant="secondary" icon="ai" onClick={() => setAiModalOpen(true)}>
               {layout.compact ? 'AI' : 'AI advice'}
