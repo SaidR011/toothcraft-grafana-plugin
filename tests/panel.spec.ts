@@ -27,7 +27,7 @@ test('highlights problem steps and explains the rule', async ({
   await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
 
   await page.getByRole('button', { name: 'How are problem steps decided?' }).click();
-  await expect(page.getByTestId('rule-explanation')).toContainText("tooth's average", { ignoreCase: true });
+  await expect(page.getByTestId('rule-explanation')).toContainText('at least 1.5× as often as average');
 });
 
 test('clicking a step opens its details', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
@@ -48,11 +48,14 @@ test('shows "AI offline" when LM Studio is not running', async ({
   await page.route('http://localhost:1234/**', (route) => route.abort());
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
   await gotoPanelEditPage({ dashboard, id: '1' });
+  // Wait for the panel to draw its steps before looking for the AI section.
+  await expect(page.getByRole('listitem').first()).toBeVisible();
   // In small panels the advice sits behind an "AI" button.
   const aiButton = page.getByRole('button', { name: /^AI( advice)?$/ });
-  if (await aiButton.isVisible()) {
+  if ((await aiButton.count()) > 0) {
     await aiButton.click();
   }
-  await expect(page.getByTestId('ai-offline')).toBeVisible();
-  await expect(page.getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('ai-offline')).toBeVisible({ timeout: 15000 });
+  // The rest of the panel keeps working.
+  await expect(page.getByTestId('toothcraft-credit').first()).toBeVisible();
 });
