@@ -19,12 +19,10 @@ import {
 import { StepDetails } from './StepDetails';
 import { AiAdviceView, AiRequest, useAiAdvice } from './AiAdvice';
 import { LiveBadge } from './LiveBadge';
+import { Credit } from './Credit';
 import { AiProvider, DEFAULT_ADVICE_URL } from '../ai';
 
 interface Props extends PanelProps<StuckOptions> {}
-
-// Height of the "Developed by" bar at the bottom of the panel.
-const CREDIT_HEIGHT = 28;
 
 /** Picks the layout from the panel's size, so it works small and large. */
 function layoutFor(width: number, height: number, showAi: boolean) {
@@ -77,19 +75,18 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
     <LiveBadge streaming={data.state === LoadingState.Streaming} dataVersion={data.series} compact={width < 360} />
   );
 
-  const credit = (
-    <div className={styles.credit} data-testid="toothcraft-credit">
-      Developed by Said Rustamov
-    </div>
-  );
+  // Always at the bottom and always whole: the rest of the panel gets the space that is left.
+  const credit = <Credit width={width} height={height} />;
 
   if (!analysis.steps.length) {
     return (
       <div className={cx(styles.wrapper, css({ width, height }))}>
-        <div className={styles.empty}>
-          <Icon name="info-circle" size="lg" />
-          <div>
-            No step data. Use the <b>Toothcraft</b> data source with <b>Show: Step funnel</b>.
+        <div className={styles.body}>
+          <div className={styles.empty}>
+            <Icon name="info-circle" size="lg" />
+            <div>
+              No step data. Use the <b>Toothcraft</b> data source with <b>Show: Step funnel</b>.
+            </div>
           </div>
         </div>
         {credit}
@@ -103,86 +100,88 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
 
   return (
     <div className={cx(styles.wrapper, css({ width, height }))}>
-      <div className={styles.header}>
-        {fixedTooth || teeth.length < 2 ? (
-          <span className={styles.toothName}>{analysis.tooth}</span>
-        ) : (
-          <div className={styles.picker}>
-            <Combobox<string>
-              aria-label="Tooth"
-              options={teeth.map((t) => ({ label: t, value: t }))}
-              value={tooth}
-              width={layout.compact ? 20 : 30}
-              onChange={(o) => o && setPickedTooth(o.value)}
-            />
-          </div>
-        )}
-        <span
-          className={cx(styles.summary, analysis.problemCount > 0 && css({ color: highlight }))}
-          data-testid="problem-count"
-        >
-          {analysis.problemCount === 0
-            ? 'No problem steps'
-            : `${analysis.problemCount} problem step${analysis.problemCount > 1 ? 's' : ''}`}
-          {!layout.compact && ` of ${analysis.steps.length}`}
-        </span>
-        <span className={styles.spacer} />
-        {live}
-        {layout.aiButton && (
-          <Button size="sm" variant="secondary" icon="ai" onClick={() => setAiModalOpen(true)}>
-            {layout.compact ? 'AI' : 'AI advice'}
-          </Button>
-        )}
-        <IconButton
-          name={showHelp ? 'times' : 'question-circle'}
-          tooltip={showHelp ? 'Hide explanation' : 'How are problem steps decided?'}
-          onClick={() => setShowHelp(!showHelp)}
-        />
-      </div>
-
-      {showHelp && (
-        <div className={styles.help} data-testid="rule-explanation">
-          {explainRule(analysis.threshold)}
-        </div>
-      )}
-      {missingTooth && (
-        <div className={styles.warning}>
-          No data for &quot;{options.tooth}&quot;, showing {analysis.tooth} instead.
-        </div>
-      )}
-
-      <div className={cx(styles.main, layout.aiSide && styles.mainSide)}>
-        <div className={styles.listArea}>
-          {!layout.compact && (
-            <div className={cx(styles.row, styles.columns)} aria-hidden>
-              <span>Step</span>
-              <span>Finish rate</span>
-              <span>Quit rate</span>
-              <span>Avg time</span>
-            </div>
-          )}
-          <div className={styles.list} role="list">
-            {analysis.steps.map((s, i) => (
-              <StepRow
-                key={`${s.tooth}-${s.step}`}
-                step={s}
-                analysis={analysis}
-                compact={layout.compact}
-                highlight={highlight}
-                onOpen={() => setOpenStep(i)}
+      <div className={styles.body}>
+        <div className={styles.header}>
+          {fixedTooth || teeth.length < 2 ? (
+            <span className={styles.toothName}>{analysis.tooth}</span>
+          ) : (
+            <div className={styles.picker}>
+              <Combobox<string>
+                aria-label="Tooth"
+                options={teeth.map((t) => ({ label: t, value: t }))}
+                value={tooth}
+                width={layout.compact ? 20 : 30}
+                onChange={(o) => o && setPickedTooth(o.value)}
               />
-            ))}
-          </div>
-          {!layout.compact && (
-            <div className={styles.legend}>
-              <span className={styles.legendMark} /> tooth average · hover a step for details, click to open it
             </div>
           )}
+          <span
+            className={cx(styles.summary, analysis.problemCount > 0 && css({ color: highlight }))}
+            data-testid="problem-count"
+          >
+            {analysis.problemCount === 0
+              ? 'No problem steps'
+              : `${analysis.problemCount} problem step${analysis.problemCount > 1 ? 's' : ''}`}
+            {!layout.compact && ` of ${analysis.steps.length}`}
+          </span>
+          <span className={styles.spacer} />
+          {live}
+          {layout.aiButton && (
+            <Button size="sm" variant="secondary" icon="ai" onClick={() => setAiModalOpen(true)}>
+              {layout.compact ? 'AI' : 'AI advice'}
+            </Button>
+          )}
+          <IconButton
+            name={showHelp ? 'times' : 'question-circle'}
+            tooltip={showHelp ? 'Hide explanation' : 'How are problem steps decided?'}
+            onClick={() => setShowHelp(!showHelp)}
+          />
         </div>
-        {layout.aiSide && <div className={styles.aiSide}>{aiView(true)}</div>}
-      </div>
 
-      {layout.aiBelow && <div className={styles.aiBelow}>{aiView(true)}</div>}
+        {showHelp && (
+          <div className={styles.help} data-testid="rule-explanation">
+            {explainRule(analysis.threshold)}
+          </div>
+        )}
+        {missingTooth && (
+          <div className={styles.warning}>
+            No data for &quot;{options.tooth}&quot;, showing {analysis.tooth} instead.
+          </div>
+        )}
+
+        <div className={cx(styles.main, layout.aiSide && styles.mainSide)}>
+          <div className={styles.listArea}>
+            {!layout.compact && (
+              <div className={cx(styles.row, styles.columns)} aria-hidden>
+                <span>Step</span>
+                <span>Finish rate</span>
+                <span>Quit rate</span>
+                <span>Avg time</span>
+              </div>
+            )}
+            <div className={styles.list} role="list">
+              {analysis.steps.map((s, i) => (
+                <StepRow
+                  key={`${s.tooth}-${s.step}`}
+                  step={s}
+                  analysis={analysis}
+                  compact={layout.compact}
+                  highlight={highlight}
+                  onOpen={() => setOpenStep(i)}
+                />
+              ))}
+            </div>
+            {!layout.compact && (
+              <div className={styles.legend}>
+                <span className={styles.legendMark} /> tooth average · hover a step for details, click to open it
+              </div>
+            )}
+          </div>
+          {layout.aiSide && <div className={styles.aiSide}>{aiView(true)}</div>}
+        </div>
+
+        {layout.aiBelow && <div className={styles.aiBelow}>{aiView(true)}</div>}
+      </div>
       {credit}
 
       {openStep !== null && (
@@ -342,8 +341,20 @@ const getStyles = (theme: GrafanaTheme2) => ({
     font-family: ${theme.typography.fontFamily};
     display: flex;
     flex-direction: column;
-    gap: ${theme.spacing(0.75)};
     overflow: hidden;
+  `,
+  // everything but the credit; shrinks (and hides what doesn't fit) so the credit never does
+  body: css`
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: ${theme.spacing(0.75)};
+    /* space above the credit; a margin (not padding) so it can be cut off when there is no room */
+    & > *:last-child {
+      margin-bottom: ${theme.spacing(0.75)};
+    }
   `,
   header: css`
     display: flex;
@@ -578,15 +589,5 @@ const getStyles = (theme: GrafanaTheme2) => ({
     padding: ${theme.spacing(2)};
     text-align: center;
     color: ${theme.colors.text.secondary};
-  `,
-  credit: css`
-    height: ${CREDIT_HEIGHT}px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-top: 1px solid ${theme.colors.border.weak};
-    color: ${theme.colors.text.primary};
-    font-weight: ${theme.typography.fontWeightMedium};
   `,
 });

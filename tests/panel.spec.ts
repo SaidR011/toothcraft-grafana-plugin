@@ -64,12 +64,20 @@ async function openAiAdvice(page: Page, gotoPanelEditPage: any, readProvisionedD
   }
 }
 
-test('shows Claude\'s advice and says which AI answered', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
+test("shows Claude's advice and says which AI answered", async ({
+  gotoPanelEditPage,
+  readProvisionedDashboard,
+  page,
+}) => {
   let sent: any = null;
   await page.route(ADVICE, async (route) => {
     sent = route.request().postDataJSON();
     await route.fulfill({
-      json: { advice: '- Split step 5 into two.\n- Add a picture to step 7.', model: 'claude-haiku-5-5', cached: false },
+      json: {
+        advice: '- Split step 5 into two.\n- Add a picture to step 7.',
+        model: 'claude-haiku-5-5',
+        cached: false,
+      },
     });
   });
   await openAiAdvice(page, gotoPanelEditPage, readProvisionedDashboard);
@@ -93,4 +101,42 @@ test('shows a clear error when the advice service cannot be reached', async ({
   // The rest of the panel keeps working.
   await expect(page.getByTestId('problem-count')).toContainText('2 problem steps');
   await expect(page.getByTestId('toothcraft-credit').first()).toBeVisible();
+});
+
+test('the credit stays whole at the bottom of the panel at any size', async ({
+  gotoPanelEditPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  const panelEditPage = await gotoPanelEditPage({ dashboard, id: '1' });
+  const credit = page.getByTestId('toothcraft-credit');
+  // the panel's own box: the credit's parent
+  const panelBox = credit.locator('xpath=..');
+
+  for (const size of [
+    { width: 1600, height: 1000 },
+    { width: 900, height: 600 },
+    { width: 640, height: 420 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(panelEditPage.panel.locator).toBeVisible();
+    await expect(credit).toHaveText('Developed by Said Rustamov');
+    await expect(async () => {
+      const c = (await credit.boundingBox())!;
+      const p = (await panelBox.boundingBox())!;
+      // inside the panel, side to side and top to bottom, and at its bottom edge
+      expect(c.x).toBeGreaterThanOrEqual(p.x - 1);
+      expect(c.x + c.width).toBeLessThanOrEqual(p.x + p.width + 1);
+      expect(c.y).toBeGreaterThanOrEqual(p.y - 1);
+      expect(Math.abs(c.y + c.height - (p.y + p.height))).toBeLessThanOrEqual(1);
+      // the whole text fits in the credit
+      for (const piece of await credit.locator('span span').all()) {
+        const t = (await piece.boundingBox())!;
+        expect(t.x).toBeGreaterThanOrEqual(p.x - 1);
+        expect(t.x + t.width).toBeLessThanOrEqual(p.x + p.width + 1);
+        expect(t.y + t.height).toBeLessThanOrEqual(p.y + p.height + 1);
+      }
+    }).toPass();
+  }
 });
