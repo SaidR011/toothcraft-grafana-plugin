@@ -39,6 +39,8 @@
         "threshold": 1.5,
         "highlightColor": "orange",
         "showAi": true,
+        "aiProvider": "claude",
+        "adviceUrl": "https://toothcraftx.vercel.app/api/advice",
         "lmStudioUrl": "http://localhost:1234",
         "lmStudioModel": ""
       },
@@ -73,6 +75,8 @@
         "threshold": 1.5,
         "highlightColor": "orange",
         "showAi": true,
+        "aiProvider": "claude",
+        "adviceUrl": "https://toothcraftx.vercel.app/api/advice",
         "lmStudioUrl": "http://localhost:1234",
         "lmStudioModel": ""
       },

@@ -17,7 +17,8 @@ import {
   ToothAnalysis,
 } from '../analysis';
 import { StepDetails } from './StepDetails';
-import { AiAdviceView, useAiAdvice } from './AiAdvice';
+import { AiAdviceView, AiRequest, useAiAdvice } from './AiAdvice';
+import { AiProvider, DEFAULT_ADVICE_URL } from '../ai';
 
 interface Props extends PanelProps<StuckOptions> {}
 
@@ -50,10 +51,24 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
 
   const analysis = useMemo(() => analyseTooth(steps, tooth, options.threshold), [steps, tooth, options.threshold]);
   const summary = useMemo(() => (analysis.steps.length ? buildAiSummary(analysis) : ''), [analysis]);
-  const ai = useAiAdvice(options.showAi, summary, options.lmStudioUrl, options.lmStudioModel ?? '');
+  const provider: AiProvider = options.aiProvider === 'lmstudio' ? 'lmstudio' : 'claude';
+  const adviceUrl = options.adviceUrl?.trim() || DEFAULT_ADVICE_URL;
+  const aiRequest = useMemo<AiRequest>(
+    () => ({
+      provider,
+      summary,
+      steps: analysis.steps,
+      adviceUrl,
+      lmStudioUrl: options.lmStudioUrl,
+      lmStudioModel: options.lmStudioModel ?? '',
+    }),
+    [provider, summary, analysis.steps, adviceUrl, options.lmStudioUrl, options.lmStudioModel]
+  );
 
   const highlight = theme.visualization.getColorByName(options.highlightColor || 'orange');
   const layout = layoutFor(width, height, options.showAi);
+  // Ask only while the advice is on screen (in small panels: once the AI button is clicked).
+  const ai = useAiAdvice(options.showAi && (layout.aiSide || layout.aiBelow || aiModalOpen), aiRequest);
 
   const credit = (
     <div className={styles.credit} data-testid="toothcraft-credit">
@@ -75,7 +90,9 @@ export const StuckPanel: React.FC<Props> = ({ options, data, width, height }) =>
     );
   }
 
-  const aiView = (fill: boolean) => <AiAdviceView ai={ai} lmStudioUrl={options.lmStudioUrl} fill={fill} />;
+  const aiView = (fill: boolean) => (
+    <AiAdviceView ai={ai} provider={provider} adviceUrl={adviceUrl} lmStudioUrl={options.lmStudioUrl} fill={fill} />
+  );
 
   return (
     <div className={cx(styles.wrapper, css({ width, height }))}>

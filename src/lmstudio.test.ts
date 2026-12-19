@@ -32,7 +32,7 @@ describe('getAdvice', () => {
 
     const advice = await getAdvice({ baseUrl: 'http://localhost:1234', summary: 'Tooth: A' });
 
-    expect(advice).toEqual({ text: '- occlusal: split it in two', model: 'google/gemma' });
+    expect(advice).toEqual({ text: '- occlusal: split it in two', provider: 'lmstudio', model: 'google/gemma' });
     const [url, init] = fetchMock.mock.calls[1];
     expect(url).toBe('http://localhost:1234/v1/chat/completions');
     const sent = JSON.parse(init.body);

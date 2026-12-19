@@ -27,17 +27,33 @@ The default threshold is 1.5, meaning 50% above the tooth's average. The logic l
 | Problem threshold (× average) | Lower = more steps highlighted |
 | Highlight color | Color of problem steps |
 | Show AI advice | Turns the AI section on or off |
-| LM Studio URL | Default `http://localhost:1234` |
-| Model | LM Studio model id; empty = first loaded chat model |
+| AI | **Claude** (default) or **LM Studio** |
+| Advice URL | Claude only. Default `https://toothcraftx.vercel.app/api/advice` |
+| LM Studio URL | LM Studio only. Default `http://localhost:1234` |
+| Model | LM Studio only: model id; empty = first loaded chat model |
 
 Hover a step for its numbers; click it for a detail view. The layout adapts to the panel
 size (compact list on narrow panels, AI advice beside the list on wide ones).
 
-## AI advice with LM Studio
+## AI advice
 
-The panel sends a short, numbers-only summary of the chosen tooth to LM Studio's local
-OpenAI-compatible server, straight from the browser. No API key is used. If LM Studio is not
-reachable the panel shows "AI offline" and everything else keeps working.
+The AI section says which steps to improve and how, and under the advice it shows which AI
+answered (for example "Answered by Claude (claude-haiku-5-5)"). Only the step numbers and ids
+are sent, never names or other text. If the AI can't be reached or refuses, the section shows
+a clear error and the rest of the panel keeps working. In a small panel the advice sits behind
+the "AI advice" button and is only asked for when you click it.
+
+### Claude (default)
+
+The panel sends the chosen tooth's step numbers to the Toothcraft website's
+[`/api/advice`](https://toothcraftx.vercel.app/api/advice) service, which asks Claude Haiku.
+The Anthropic key stays on that server: there is no key in this plugin. The service limits how
+often it answers (10 new answers an hour per address); the same numbers again get a saved answer.
+
+### LM Studio (optional, runs on this computer)
+
+Pick **LM Studio** under *AI* in the panel options. The panel then sends a short, numbers-only
+summary to LM Studio's local OpenAI-compatible server, straight from the browser. No key is used.
 
 1. In LM Studio, download and load a chat model.
 2. Start the local server on port 1234 and turn on **CORS** (needed because the request comes

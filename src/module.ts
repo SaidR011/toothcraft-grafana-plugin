@@ -3,6 +3,7 @@ import { StuckOptions } from './types';
 import { StuckPanel } from './components/StuckPanel';
 import { DEFAULT_THRESHOLD, listTeeth, readSteps } from './analysis';
 import { DEFAULT_LM_STUDIO_URL } from './lmstudio';
+import { DEFAULT_ADVICE_URL } from './ai';
 
 const AI = ['AI advice'];
 
@@ -43,9 +44,33 @@ export const plugin = new PanelPlugin<StuckOptions>(StuckPanel).setPanelOptions(
     .addBooleanSwitch({
       path: 'showAi',
       name: 'Show AI advice',
-      description: 'Ask a local LM Studio model for advice on which steps to improve.',
+      description: 'Ask an AI which steps to improve and how. Only the step numbers are sent.',
       defaultValue: true,
       category: AI,
+    })
+    .addRadio({
+      path: 'aiProvider',
+      name: 'AI',
+      description:
+        'Claude answers through the Toothcraft website (no key needed here). LM Studio runs a model on this computer.',
+      defaultValue: 'claude',
+      settings: {
+        options: [
+          { value: 'claude', label: 'Claude' },
+          { value: 'lmstudio', label: 'LM Studio' },
+        ],
+      },
+      category: AI,
+      showIf: (o) => o.showAi,
+    })
+    .addTextInput({
+      path: 'adviceUrl',
+      name: 'Advice URL',
+      description: "The Toothcraft website's advice service, which asks Claude.",
+      defaultValue: DEFAULT_ADVICE_URL,
+      settings: { placeholder: DEFAULT_ADVICE_URL },
+      category: AI,
+      showIf: (o) => o.showAi && o.aiProvider !== 'lmstudio',
     })
     .addTextInput({
       path: 'lmStudioUrl',
@@ -54,7 +79,7 @@ export const plugin = new PanelPlugin<StuckOptions>(StuckPanel).setPanelOptions(
       defaultValue: DEFAULT_LM_STUDIO_URL,
       settings: { placeholder: DEFAULT_LM_STUDIO_URL },
       category: AI,
-      showIf: (o) => o.showAi,
+      showIf: (o) => o.showAi && o.aiProvider === 'lmstudio',
     })
     .addTextInput({
       path: 'lmStudioModel',
@@ -63,6 +88,6 @@ export const plugin = new PanelPlugin<StuckOptions>(StuckPanel).setPanelOptions(
       defaultValue: '',
       settings: { placeholder: 'First loaded model' },
       category: AI,
-      showIf: (o) => o.showAi,
+      showIf: (o) => o.showAi && o.aiProvider === 'lmstudio',
     });
 });

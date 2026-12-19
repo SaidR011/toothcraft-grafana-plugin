@@ -3,15 +3,11 @@
  * browser. No API key is needed or sent: LM Studio runs on your own computer.
  */
 
-export const DEFAULT_LM_STUDIO_URL = 'http://localhost:1234';
+import { Advice, AiOfflineError, cleanAiText } from './ai';
 
-/** Thrown when LM Studio can't be reached (not running, wrong URL, or CORS off). */
-export class AiOfflineError extends Error {
-  constructor(message = 'AI offline') {
-    super(message);
-    this.name = 'AiOfflineError';
-  }
-}
+export { AiOfflineError, cleanAiText };
+
+export const DEFAULT_LM_STUDIO_URL = 'http://localhost:1234';
 
 const SYSTEM_PROMPT =
   'You help the team behind Toothcraft, a dental education app where students follow step-by-step ' +
@@ -25,18 +21,6 @@ const SYSTEM_PROMPT =
 export function normalizeBaseUrl(url: string | undefined): string {
   const trimmed = (url || DEFAULT_LM_STUDIO_URL).trim().replace(/\/+$/, '');
   return trimmed.replace(/\/v1$/, '');
-}
-
-/** Removes hidden "thinking" and markdown decoration from a model's answer. */
-export function cleanAiText(text: string): string {
-  return text
-    .replace(/<think>[\s\S]*?<\/think>/gi, '')
-    .replace(/^[\s\S]*<\/think>/i, '') // a thinking block whose opening tag was cut off
-    .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s*[*•]\s+/gm, '- ')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
 }
 
 async function request(url: string, init: RequestInit, timeoutMs: number, outerSignal?: AbortSignal): Promise<any> {
@@ -87,11 +71,6 @@ export interface AdviceRequest {
   signal?: AbortSignal;
 }
 
-export interface Advice {
-  text: string;
-  model: string;
-}
-
 /** Sends the numbers summary to LM Studio and returns its advice as plain text. */
 export async function getAdvice({ baseUrl, model, summary, signal }: AdviceRequest): Promise<Advice> {
   const base = normalizeBaseUrl(baseUrl);
@@ -127,5 +106,5 @@ export async function getAdvice({ baseUrl, model, summary, signal }: AdviceReque
   if (!text) {
     throw new Error('LM Studio returned an empty answer. Try again or pick another model.');
   }
-  return { text, model: chosen };
+  return { text, provider: 'lmstudio', model: chosen };
 }

@@ -2,7 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { Button, Icon, Spinner, Tooltip, useStyles2 } from '@grafana/ui';
-import { Advice, AiOfflineError, getAdvice, normalizeBaseUrl } from '../lmstudio';
+import { StepStat } from '../analysis';
+import { Advice, AiOfflineError, AiProvider, DEFAULT_ADVICE_URL, hostOf, providerName } from '../ai';
+import { getClaudeAdvice } from '../claudeAdvice';
+import { getAdvice, normalizeBaseUrl } from '../lmstudio';
 
 export type AiStatus = 'loading' | 'ready' | 'offline' | 'error';
 
@@ -15,18 +18,42 @@ export interface AiState {
 
 type AiResult = Omit<AiState, 'retry'>;
 
+/** Everything needed to ask one AI about one tooth. */
+export interface AiRequest {
+  provider: AiProvider;
+  /** The numbers as text (for LM Studio, and to recognise the same question again). */
+  summary: string;
+  /** The same numbers as data (for the Claude endpoint). */
+  steps: StepStat[];
+  adviceUrl: string;
+  lmStudioUrl: string;
+  lmStudioModel: string;
+}
+
 // Answers are kept while the page is open, so a dashboard refresh with the
-// same numbers doesn't ask the model again.
+// same numbers doesn't ask the AI again.
 const cache = new Map<string, Advice>();
 
-/** Asks LM Studio for advice whenever the numbers summary changes. */
-export function useAiAdvice(enabled: boolean, summary: string, baseUrl: string, model: string): AiState {
-  // Finished answers (or failures), stored by the request they belong to.
+function keyOf(r: AiRequest): string {
+  return r.provider === 'claude'
+    ? `claude|${r.adviceUrl}|${r.summary}`
+    : `lmstudio|${normalizeBaseUrl(r.lmStudioUrl)}|${r.lmStudioModel}|${r.summary}`;
+}
+
+function ask(r: AiRequest, signal: AbortSignal): Promise<Advice> {
+  return r.provider === 'claude'
+    ? getClaudeAdvice({ url: r.adviceUrl, steps: r.steps, signal })
+    : getAdvice({ baseUrl: r.lmStudioUrl, model: r.lmStudioModel, summary: r.summary, signal });
+}
+
+/** Asks the chosen AI for advice whenever the numbers change (only while `enabled`). Pass a memoized `request`. */
+export function useAiAdvice(enabled: boolean, request: AiRequest): AiState {
+  // Finished answers (or failures), stored by the question they belong to.
   const [results, setResults] = useState<Record<string, AiResult>>({});
-  const cacheKey = `${normalizeBaseUrl(baseUrl)}|${model}|${summary}`;
+  const cacheKey = keyOf(request);
   const cached = cache.get(cacheKey);
   const result: AiResult = cached ? { status: 'ready', advice: cached } : (results[cacheKey] ?? { status: 'loading' });
-  const needsRequest = enabled && Boolean(summary) && !cached && !results[cacheKey];
+  const needsRequest = enabled && Boolean(request.summary) && !cached && !results[cacheKey];
 
   useEffect(() => {
     if (!needsRequest) {
@@ -36,7 +63,7 @@ export function useAiAdvice(enabled: boolean, summary: string, baseUrl: string, 
     const finish = (r: AiResult) => setResults((prev) => ({ ...prev, [cacheKey]: r }));
     // Wait a moment so changing options quickly doesn't send many requests.
     const timer = setTimeout(() => {
-      getAdvice({ baseUrl, model, summary, signal: controller.signal })
+      ask(request, controller.signal)
         .then((advice) => {
           cache.set(cacheKey, advice);
           finish({ status: 'ready', advice });
@@ -45,18 +72,15 @@ export function useAiAdvice(enabled: boolean, summary: string, baseUrl: string, 
           if (controller.signal.aborted) {
             return;
           }
-          if (err instanceof AiOfflineError) {
-            finish({ status: 'offline' });
-          } else {
-            finish({ status: 'error', error: err instanceof Error ? err.message : String(err) });
-          }
+          const message = err instanceof Error ? err.message : String(err);
+          finish({ status: err instanceof AiOfflineError ? 'offline' : 'error', error: message });
         });
     }, 800);
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [needsRequest, cacheKey, baseUrl, model, summary]);
+  }, [needsRequest, cacheKey, request]);
 
   return {
     ...result,
@@ -80,24 +104,26 @@ function toItems(text: string): string[] {
 
 interface Props {
   ai: AiState;
+  provider: AiProvider;
+  adviceUrl: string;
   lmStudioUrl: string;
   /** Fill the available height (side or inline layout). */
   fill?: boolean;
 }
 
-export function AiAdviceView({ ai, lmStudioUrl, fill }: Props) {
+export function AiAdviceView({ ai, provider, adviceUrl, lmStudioUrl, fill }: Props) {
   const styles = useStyles2(getStyles);
-  const base = normalizeBaseUrl(lmStudioUrl);
+  const name = providerName(provider);
+  const claude = provider === 'claude';
 
   return (
     <section className={`${styles.box} ${fill ? styles.fill : ''}`} aria-label="AI advice" data-testid="ai-advice">
       <div className={styles.header}>
         <Icon name="ai" />
         <span className={styles.title}>AI advice</span>
-        {ai.status === 'ready' && ai.advice && <span className={styles.model}>{ai.advice.model}</span>}
         <span className={styles.spacer} />
         {ai.status !== 'loading' && (
-          <Tooltip content="Ask LM Studio again">
+          <Tooltip content={`Ask ${name} again`}>
             <Button size="sm" variant="secondary" fill="text" icon="sync" onClick={ai.retry} aria-label="Ask again" />
           </Tooltip>
         )}
@@ -106,21 +132,36 @@ export function AiAdviceView({ ai, lmStudioUrl, fill }: Props) {
       <div className={styles.body}>
         {ai.status === 'loading' && (
           <div className={styles.muted}>
-            <Spinner inline /> Asking your local model… (the first answer can take a minute)
+            <Spinner inline />{' '}
+            {claude ? 'Asking Claude…' : 'Asking your local model in LM Studio… (the first answer can take a minute)'}
           </div>
         )}
         {ai.status === 'offline' && (
-          <div data-testid="ai-offline">
+          <div data-testid="ai-offline" role="alert">
             <div className={styles.offline}>
               <Icon name="exclamation-triangle" /> AI offline
             </div>
             <div className={styles.muted}>
-              Could not reach LM Studio at {base}. Start its server and turn on CORS, then click{' '}
-              <Icon name="sync" size="xs" />. Everything else in this panel still works.
+              {claude ? (
+                <>{ai.error} </>
+              ) : (
+                <>
+                  Could not reach LM Studio at {normalizeBaseUrl(lmStudioUrl)}. Start its server and turn on CORS, then
+                  click <Icon name="sync" size="xs" />.{' '}
+                </>
+              )}
+              Everything else in this panel still works.
             </div>
           </div>
         )}
-        {ai.status === 'error' && <div className={styles.error}>{ai.error}</div>}
+        {ai.status === 'error' && (
+          <div data-testid="ai-error" role="alert">
+            <div className={styles.error}>
+              <Icon name="exclamation-triangle" /> {ai.error}
+            </div>
+            <div className={styles.muted}>Everything else in this panel still works.</div>
+          </div>
+        )}
         {ai.status === 'ready' && ai.advice && (
           <ul className={styles.list}>
             {toItems(ai.advice.text).map((item, i) => (
@@ -129,7 +170,19 @@ export function AiAdviceView({ ai, lmStudioUrl, fill }: Props) {
           </ul>
         )}
       </div>
-      <div className={styles.note}>Advice from a local AI model. Check it before acting on it.</div>
+      <div className={styles.note} data-testid="ai-source">
+        {ai.status === 'ready' && ai.advice ? (
+          <>
+            Answered by <b>{providerName(ai.advice.provider)}</b> ({ai.advice.model})
+            {ai.advice.cached ? ', a saved answer for the same numbers' : ''}.{' '}
+          </>
+        ) : (
+          <>
+            AI: <b>{name}</b> {claude ? `via ${hostOf(adviceUrl || DEFAULT_ADVICE_URL)}` : 'on this computer'}.{' '}
+          </>
+        )}
+        Check advice before acting on it.
+      </div>
     </section>
   );
 }
