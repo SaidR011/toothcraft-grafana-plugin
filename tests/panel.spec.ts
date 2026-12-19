@@ -1,41 +1,58 @@
 import { test, expect } from '@grafana/plugin-e2e';
 
-test('should display "No data" in case panel data is empty', async ({
+// Panel 1 of the provisioned dashboard has sample step funnel data,
+// panel 2 has no data.
+
+test('shows a hint and the credit when there is no step data', async ({
   gotoPanelEditPage,
   readProvisionedDashboard,
+  page,
 }) => {
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
   const panelEditPage = await gotoPanelEditPage({ dashboard, id: '2' });
-  await expect(panelEditPage.panel.locator).toContainText('No data');
+  await expect(panelEditPage.panel.locator).toContainText('No step data');
+  await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
 });
 
-test('should display circle when data is passed to the panel', async ({
-  panelEditPage,
-  readProvisionedDataSource,
-  page,
-}) => {
-  const ds = await readProvisionedDataSource({ fileName: 'datasources.yml' });
-  await panelEditPage.datasource.set(ds.name);
-  await panelEditPage.setVisualization('Toothcraft Analytics');
-  await expect(page.getByTestId('simple-panel-circle')).toBeVisible();
-});
-
-test('should display series counter when "Show series counter" option is enabled', async ({
+test('highlights problem steps and explains the rule', async ({
   gotoPanelEditPage,
   readProvisionedDashboard,
   page,
 }) => {
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
-  const panelEditPage = await gotoPanelEditPage({ dashboard, id: '1' });
-  const options = panelEditPage.getCustomOptions('Toothcraft Analytics');
-  const showSeriesCounter = options.getSwitch('Show series counter');
+  await gotoPanelEditPage({ dashboard, id: '1' });
+  // In the sample data, "narrow-palatal" (many quit) and "fossa" (slow) are problems.
+  await expect(page.getByTestId('problem-count')).toContainText('2 problem steps');
+  await expect(page.getByRole('listitem', { name: /narrow-palatal, problem step/ })).toBeVisible();
+  await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
 
-  await showSeriesCounter.check();
-  await expect(page.getByTestId('simple-panel-series-counter')).toBeVisible();
+  await page.getByRole('button', { name: 'How are problem steps decided?' }).click();
+  await expect(page.getByTestId('rule-explanation')).toContainText("tooth's average", { ignoreCase: true });
 });
 
-test('should display "Developed by Said Rustamov"', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
+test('clicking a step opens its details', async ({ gotoPanelEditPage, readProvisionedDashboard, page }) => {
   const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
   await gotoPanelEditPage({ dashboard, id: '1' });
-  await expect(page.getByTestId('toothcraft-credit')).toHaveText('Developed by Said Rustamov');
+  await page.getByRole('listitem', { name: /fossa/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Step 7: fossa');
+  await expect(dialog).toContainText('Problem step');
+});
+
+test('shows "AI offline" when LM Studio is not running', async ({
+  gotoPanelEditPage,
+  readProvisionedDashboard,
+  page,
+}) => {
+  // Make sure nothing answers on LM Studio's port during the test.
+  await page.route('http://localhost:1234/**', (route) => route.abort());
+  const dashboard = await readProvisionedDashboard({ fileName: 'dashboard.json' });
+  await gotoPanelEditPage({ dashboard, id: '1' });
+  // In small panels the advice sits behind an "AI" button.
+  const aiButton = page.getByRole('button', { name: /^AI( advice)?$/ });
+  if (await aiButton.isVisible()) {
+    await aiButton.click();
+  }
+  await expect(page.getByTestId('ai-offline')).toBeVisible();
+  await expect(page.getByRole('listitem').first()).toBeVisible();
 });

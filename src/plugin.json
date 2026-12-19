@@ -5,9 +5,11 @@
   "id": "saidrustamov-toothcraftanalytics-panel",
   "info": {
     "keywords": [
-      "panel"
+      "panel",
+      "toothcraft",
+      "funnel"
     ],
-    "description": "Toothcraft Analytics panel. Developed by Said Rustamov.",
+    "description": "Where students get stuck: highlights problem steps in Toothcraft tutorials. Developed by Said Rustamov.",
     "author": {
       "name": "Said Rustamov"
     },

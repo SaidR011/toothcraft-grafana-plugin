@@ -1,6 +1,52 @@
-# Toothcraft Analytics
+# Toothcraft Analytics: "Where students get stuck"
 
-A Grafana panel plugin. Developed by Said Rustamov.
+A Grafana panel plugin that shows, for one tooth, where students struggle in the
+Toothcraft step-by-step tutorials. Developed by Said Rustamov.
+
+It reads the **Step funnel** query of the
+[Toothcraft data source](https://github.com/SaidR011/toothcraft-grafana-datasource) and shows
+every step as a row with its finish rate, quit rate and average time.
+
+## How "problem steps" are decided
+
+For the chosen tooth, the panel takes the plain average quit rate and average time over all
+of its steps. A step is highlighted when:
+
+- students **quit** it at least *threshold* × as often as average (and at least 2 students
+  quit, so one unlucky student doesn't count), or
+- students spend at least *threshold* × the average **time** on it.
+
+The default threshold is 1.5, meaning 50% above the tooth's average. The logic lives in
+`src/analysis.ts` and is tested in `src/analysis.test.ts`.
+
+## Panel options
+
+| Option | What it does |
+| --- | --- |
+| Tooth to analyse | A fixed tooth, or "Choose in the panel" to switch teeth inside the panel |
+| Problem threshold (× average) | Lower = more steps highlighted |
+| Highlight color | Color of problem steps |
+| Show AI advice | Turns the AI section on or off |
+| LM Studio URL | Default `http://localhost:1234` |
+| Model | LM Studio model id; empty = first loaded chat model |
+
+Hover a step for its numbers; click it for a detail view. The layout adapts to the panel
+size (compact list on narrow panels, AI advice beside the list on wide ones).
+
+## AI advice with LM Studio
+
+The panel sends a short, numbers-only summary of the chosen tooth to LM Studio's local
+OpenAI-compatible server, straight from the browser. No API key is used. If LM Studio is not
+reachable the panel shows "AI offline" and everything else keeps working.
+
+1. In LM Studio, download and load a chat model.
+2. Start the local server on port 1234 and turn on **CORS** (needed because the request comes
+   from the Grafana page in your browser), or from a terminal:
+   `lms server start --port 1234 --cors`
+3. In the panel, click the refresh icon in the AI section.
+
+With CORS on, any website you visit could use your local model, so turn the server off when
+you are done.
 
 # Grafana panel plugin template
 
