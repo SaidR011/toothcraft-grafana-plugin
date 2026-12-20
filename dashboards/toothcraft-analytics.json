@@ -1,0 +1,611 @@
+{
+  "__inputs": [
+    {
+      "name": "DS_TOOTHCRAFT",
+      "label": "Toothcraft",
+      "description": "The Toothcraft data source (saidrustamov-toothcraft-datasource)",
+      "type": "datasource",
+      "pluginId": "saidrustamov-toothcraft-datasource",
+      "pluginName": "Toothcraft"
+    }
+  ],
+  "__elements": {},
+  "__requires": [
+    {
+      "type": "grafana",
+      "id": "grafana",
+      "name": "Grafana",
+      "version": "13.2.4"
+    },
+    {
+      "type": "datasource",
+      "id": "saidrustamov-toothcraft-datasource",
+      "name": "Toothcraft",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "saidrustamov-toothcraftanalytics-panel",
+      "name": "Toothcraft Analytics",
+      "version": "1.0.0"
+    },
+    {
+      "type": "panel",
+      "id": "alertlist",
+      "name": "Alert list",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "barchart",
+      "name": "Bar chart",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "stat",
+      "name": "Stat",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "table",
+      "name": "Table",
+      "version": ""
+    },
+    {
+      "type": "panel",
+      "id": "timeseries",
+      "name": "Time series",
+      "version": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "description": "Toothcraft tutorial statistics. Developed by Said Rustamov.",
+  "editable": true,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "/^Total events$/",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "events",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Total events",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 8,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "/^Tutorials opened$/",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "events",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Tutorials opened",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 8,
+        "x": 16,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "/^Steps finished$/",
+          "values": false
+        },
+        "textMode": "value"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "events",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Steps finished",
+      "type": "stat"
+    },
+    {
+      "description": "The Toothcraft alert rules (provisioning/alerting/toothcraft-alerts.yaml): Firing or Normal. Developed by Said Rustamov.",
+      "gridPos": {
+        "h": 6,
+        "w": 8,
+        "x": 0,
+        "y": 5
+      },
+      "id": 8,
+      "options": {
+        "alertInstanceLabelFilter": "",
+        "alertName": "",
+        "dashboardAlerts": true,
+        "groupBy": [],
+        "groupMode": "default",
+        "maxItems": 20,
+        "showInstances": false,
+        "sortOrder": 3,
+        "stateFilter": {
+          "error": true,
+          "firing": true,
+          "noData": true,
+          "normal": true,
+          "pending": true,
+          "recovering": true
+        },
+        "viewMode": "list"
+      },
+      "title": "Alert rules",
+      "type": "alertlist"
+    },
+    {
+      "description": "Only the alerts that are firing now, for example which tooth and step has a quit rate above 25%. Empty when everything is fine.",
+      "gridPos": {
+        "h": 6,
+        "w": 16,
+        "x": 8,
+        "y": 5
+      },
+      "id": 9,
+      "options": {
+        "alertInstanceLabelFilter": "",
+        "alertName": "",
+        "dashboardAlerts": true,
+        "groupBy": [],
+        "groupMode": "default",
+        "maxItems": 20,
+        "showInstances": true,
+        "sortOrder": 3,
+        "stateFilter": {
+          "error": true,
+          "firing": true,
+          "noData": false,
+          "normal": false,
+          "pending": true,
+          "recovering": true
+        },
+        "viewMode": "list"
+      },
+      "title": "Firing now",
+      "type": "alertlist"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "description": "Problem steps are highlighted when their quit rate or time is much higher than the tooth's average. Developed by Said Rustamov.",
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 11
+      },
+      "id": 4,
+      "options": {
+        "highlightColor": "orange",
+        "lmStudioModel": "",
+        "lmStudioUrl": "http://localhost:1234",
+        "showAi": true,
+        "threshold": 1.5,
+        "tooth": ""
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "funnel",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Where students get stuck",
+      "type": "saidrustamov-toothcraftanalytics-panel"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 28
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "events",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Events over time (all teeth)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 37
+      },
+      "id": 6,
+      "options": {
+        "barWidth": 0.9,
+        "groupWidth": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "horizontal",
+        "showValue": "auto",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "Tooth",
+        "xTickLabelRotation": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "teeth",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Students per tooth",
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 37
+      },
+      "id": 7,
+      "options": {
+        "barWidth": 0.9,
+        "groupWidth": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "auto",
+        "showValue": "never",
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xField": "Step name",
+        "xTickLabelRotation": -30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "funnel",
+          "refId": "A",
+          "tooth": "maxillary-central-incisor"
+        }
+      ],
+      "title": "Step funnel: maxillary central incisor",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Avg minutes": true,
+              "Finish rate": true,
+              "Left": true,
+              "Quit rate": true,
+              "Step": true,
+              "Tooth": true
+            }
+          }
+        }
+      ],
+      "type": "barchart"
+    },
+    {
+      "datasource": {
+        "type": "saidrustamov-toothcraft-datasource",
+        "uid": "${DS_TOOTHCRAFT}"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Finish rate"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "mode": "gradient",
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "continuous-RdYlGr"
+                }
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tooth"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          }
+        ]
+      },
+      "gridPos": {
+        "h": 14,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      },
+      "id": 10,
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "saidrustamov-toothcraft-datasource",
+            "uid": "${DS_TOOTHCRAFT}"
+          },
+          "demo": "include",
+          "queryType": "funnel",
+          "refId": "A",
+          "tooth": ""
+        }
+      ],
+      "title": "Step funnel (all teeth)",
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Step name": true
+            }
+          }
+        }
+      ],
+      "type": "table"
+    }
+  ],
+  "refresh": "",
+  "schemaVersion": 41,
+  "tags": [
+    "toothcraft"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Toothcraft Analytics",
+  "uid": "toothcraft-overview"
+}
