@@ -441,7 +441,7 @@ exactly what the panel is meant to do.
 
 **Next steps:** collect data from real classes, add confidence intervals or a minimum sample
 size, and ask more people (more dental students and dental anatomy teachers) whether the flagged
-steps match what they see in class. Then improve one step and measure whether fewer students quit.
+steps match what they see in class.
 
 ## Bonuses I claim
 
