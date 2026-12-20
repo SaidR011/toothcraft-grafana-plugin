@@ -51,7 +51,7 @@ This is the main README for the whole project. The project has three parts:
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph student["Student's browser"]
     site["Toothcraft website<br/>Turkish / English"]
   end
