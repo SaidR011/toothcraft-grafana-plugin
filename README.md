@@ -370,6 +370,8 @@ and say what to improve, from usage numbers alone?
 4. **A second check.** A Grafana alert rule fires when more than 25% of students quit a step
    (with at least 5 starters).
 5. **Compare** what the rule, the AI and the alert point at.
+6. **Expert check.** Show the results to a dental student who has carved these teeth, and ask
+   whether the flagged steps match their own experience with the tutorial.
 
 ### Result
 
@@ -384,32 +386,62 @@ started it):
 | 10. occlusal                  | 27.3%        | 26.2 min | problem: Quits, Slow | **the biggest problem**; split it and add a 3D animation      |
 | 6. narrow-palatal, 13. polish | 14.3%, 12.5% | –        | not a problem        | just under the threshold; watch them, don't change them yet   |
 
-- **Both point to the same steps:** occlusal and the two proximal steps (plus the slow
-  round-root step). The alert rule agrees on occlusal, for this tooth and for the mandibular
+- **The rule and the AI point to the same steps:** occlusal and the two proximal steps (plus the
+  slow round-root step). The alert rule agrees on occlusal, for this tooth and for the mandibular
   second premolar (33% quit).
+- **Occlusal and round-root now have expert support** (see below). The proximal flags look like
+  **false positives** from small samples.
 - **The AI adds judgement the rule doesn't have.** It ranks occlusal first. It warns that "eleven
   students is a small group", so the evidence is thin. It even found a data problem: 7 students
   finished "finish" but 8 started "polish", so the tracking should be checked before trusting
   the funnel.
 
+### Expert feedback
+
+I showed the "Where students get stuck" results to a dental student who has carved these teeth
+by hand.
+
+- **Round-root (step 8) and occlusal (step 10):** the student said the tutorial's instructions
+  for these two steps are really confusing. These are the two strongest signals: both are
+  flagged as **slow**, and occlusal also for **quits**.
+- **Proximal-buccal and proximal-palatal (steps 4 and 5):** the student saw nothing wrong with
+  them. This matches our suspicion that they were flagged by chance, with only 3 quitters each.
+
+This feedback is about the **tutorial's instructions**, and finding unclear instructions is
+exactly what the panel is meant to do.
+
+| Step                | Rule and AI           | Dental student         | Conclusion                         |
+| ------------------- | --------------------- | ---------------------- | ---------------------------------- |
+| 4. proximal-buccal  | problem (Quits)       | nothing wrong          | likely false positive (3 quitters) |
+| 5. proximal-palatal | problem (Quits)       | nothing wrong          | likely false positive (3 quitters) |
+| 8. round-root       | problem (Slow)        | instructions confusing | supported                          |
+| 10. occlusal        | problem (Quits, Slow) | instructions confusing | supported                          |
+
 ### Honest limits
 
 - **It is almost all demo data.** On 20 Dec 2026 the database held 150 made-up demo students and
-  only 1 non-demo visitor (most likely our own testing), so there is no real classroom data yet. The demo data script was written with occlusal as the hardest step (our
-  own guess). So finding occlusal shows that the method can recover a pattern that is really in
-  the data. It does **not** yet show where real students struggle.
+  only 1 non-demo visitor (most likely our own testing), so there is no real classroom data yet.
+  The demo data script was written with occlusal as the hardest step and round-root as one of
+  the slower ones (our own guesses). So the flags show that the method can recover a pattern
+  that is really in the data. The dental student's feedback supports occlusal and round-root as
+  real problems with the instructions. But the numbers themselves do **not** yet come from real
+  students.
+- **The expert check is one person.** It is the experience of one dental student, not a
+  study. It supports occlusal and round-root, and it makes the proximal flags look like false
+  positives, but more opinions would make this stronger.
 - **Small samples.** Each step has 7 to 24 students here, so 1 or 2 students more or less can
   change the result. The proximal steps were ordinary steps in the demo data: they crossed the
-  line with 3 quitters each, which is probably chance. This is exactly why the AI's "small group"
-  warning matters.
+  line with 3 quitters each, and the dental student saw nothing wrong with them, so they look
+  like **false positives from small samples**. This is exactly why the AI's "small group"
+  warning matters, and why a minimum number of quitters or students per step would help.
 - **The rule is simple.** The 1.5× threshold is a choice, not a statistical test. A student who
   leaves during a step counts as "quit" there, even if they come back later.
 - **AI can be wrong.** The advice is a suggestion for the teacher, not a decision. The panel says
   which AI answered and reminds the reader to check it.
 
 **Next steps:** collect data from real classes, add confidence intervals or a minimum sample
-size, and have dental anatomy teachers check whether the flagged steps match what they see in
-class. Then improve one step and measure whether fewer students quit.
+size, and ask more people (more dental students and dental anatomy teachers) whether the flagged
+steps match what they see in class. Then improve one step and measure whether fewer students quit.
 
 ## Bonuses I claim
 
