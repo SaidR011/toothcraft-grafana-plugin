@@ -7,7 +7,7 @@ make those steps easier.
 
 Developed by Said Rustamov.
 
-> 🎥 **Video demo:** _YouTube link coming soon_ <!-- TODO: put the YouTube link here -->
+> 🎥 **Video demo:** [Watch on YouTube](https://youtu.be/yABsS82h75M)
 
 ![The Toothcraft Analytics dashboard in Grafana](docs/images/01-dashboard.jpg)
 
